@@ -50,13 +50,6 @@
 		step();
 	};
 
-	/** Wrap a synchronous value as an async task. */
-	BZ.val = function (value) {
-		return function (next) {
-			next(null, value);
-		};
-	};
-
 	/* ---------- dom ---------- */
 
 	BZ.el = function (tag, attrs, children) {
@@ -262,23 +255,16 @@
 
 	/* ---------- misc ---------- */
 
-	BZ.esc = function (s) {
-		return String(s === null || s === undefined ? "" : s)
-			.replace(/&/g, "&amp;")
-			.replace(/</g, "&lt;")
-			.replace(/>/g, "&gt;")
-			.replace(/"/g, "&quot;");
-	};
-
-	BZ.setIntervalSafe = function (fn, ms) {
-		return setInterval(fn, ms);
-	};
-
+	/**
+	 * Chart period -> stored rollup type and lookback. Must stay in sync with
+	 * chartTimeData in the modern UI (internal/site/src/lib/utils.ts). The "1m"
+	 * period is intentionally omitted: it assumes a realtime feed.
+	 */
 	BZ.chartTimeData = {
-		"1h": { type: "10m", offsetHours: 1, axisDate: false },
-		"12h": { type: "20m", offsetHours: 12, axisDate: false },
-		"24h": { type: "120m", offsetHours: 24, axisDate: true },
-		"1w": { type: "480m", offsetHours: 24 * 7, axisDate: true },
+		"1h": { type: "1m", offsetHours: 1, axisDate: false },
+		"12h": { type: "10m", offsetHours: 12, axisDate: false },
+		"24h": { type: "20m", offsetHours: 24, axisDate: false },
+		"1w": { type: "120m", offsetHours: 24 * 7, axisDate: true },
 		"30d": { type: "480m", offsetHours: 24 * 30, axisDate: true },
 	};
 

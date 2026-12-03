@@ -72,7 +72,7 @@
 				BZ.el("button", {
 					"class": "btn",
 					onclick: function () {
-						api.clearAuth(true);
+						api.clearAuth();
 						global.location.hash = "#/";
 						render();
 					},
@@ -153,9 +153,21 @@
 					render();
 				};
 				if (firstRun) {
-					api.createUser(email, password, done);
+					api.createUser(email, password, function (err) {
+						if (err) {
+							done(err);
+							return;
+						}
+						applyUserSettings(render);
+					});
 				} else {
-					api.login(email, password, done);
+					api.login(email, password, function (err) {
+						if (err) {
+							done(err);
+							return;
+						}
+						applyUserSettings(render);
+					});
 				}
 			},
 		}, [
@@ -887,6 +899,29 @@
 		every(doLoad, DETAIL_POLL_MS);
 	}
 
+	/**
+	 * Pull the few dashboard preferences the legacy UI honours from the hub's
+	 * user_settings record. unitTemp is the numeric Unit enum (0 = C, 1 = F).
+	 */
+	function applyUserSettings(done) {
+		api.records("user_settings", { fields: "settings", perPage: 1 }, function (err, items) {
+			if (!err && items.length && items[0].settings) {
+				var s = items[0].settings;
+				BZ.settings.unitTemp = s.unitTemp === 1 ? "f" : "c";
+				if (typeof s.colorWarn === "number") {
+					BZ.settings.colorWarn = s.colorWarn;
+				}
+				if (typeof s.colorCrit === "number") {
+					BZ.settings.colorCrit = s.colorCrit;
+				}
+				if (s.chartTime && BZ.chartTimeData[s.chartTime] && !BZ.store.get("besz-legacy-chart-time", "")) {
+					state.chartTime = s.chartTime;
+				}
+			}
+			done();
+		});
+	}
+
 	/* ---------- router ---------- */
 
 	function render() {
@@ -932,7 +967,7 @@
 				loadLogin();
 				return;
 			}
-			render();
+			applyUserSettings(render);
 		});
 	}
 

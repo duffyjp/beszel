@@ -23,7 +23,6 @@
 		base: base,
 		token: BZ.store.get(TOKEN_KEY, ""),
 		record: null,
-		loggedOut: BZ.store.get("besz-legacy-logged-out", "") === "1",
 	});
 
 	try {
@@ -37,17 +36,13 @@
 		api.record = record || null;
 		BZ.store.set(TOKEN_KEY, api.token);
 		BZ.store.set(RECORD_KEY, api.record ? JSON.stringify(api.record) : "");
-		BZ.store.remove("besz-legacy-logged-out");
 	};
 
-	api.clearAuth = function (rememberLogout) {
+	api.clearAuth = function () {
 		api.token = "";
 		api.record = null;
 		BZ.store.remove(TOKEN_KEY);
 		BZ.store.remove(RECORD_KEY);
-		if (rememberLogout) {
-			BZ.store.set("besz-legacy-logged-out", "1");
-		}
 	};
 
 	/** Raw XHR JSON request. cb(err, data, xhr) */
@@ -83,7 +78,7 @@
 					if (ok) {
 						request(method, path, body, cb, true);
 					} else {
-						api.clearAuth(false);
+						api.clearAuth();
 						cb({ status: xhr.status, data: data, aborted: false }, null, xhr);
 					}
 				});
@@ -98,13 +93,6 @@
 	}
 
 	BZ.request = request;
-
-	/** Async task wrapper for request() so it composes with BZ.run. */
-	BZ.req = function (method, path, body) {
-		return function (next) {
-			request(method, path, body, next);
-		};
-	};
 
 	/* ---------- auth ---------- */
 
