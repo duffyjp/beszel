@@ -58,6 +58,34 @@ func TestIsAppRoute(t *testing.T) {
 	}
 }
 
+func TestModifyLegacyIndexHTML(t *testing.T) {
+	template := `<link href="{base}static/icon.svg" /><link href="{assetBase}legacy.css" />` +
+		`<script>globalThis.BESZEL_INFO = "{info}";</script>`
+
+	tests := []struct {
+		name       string
+		appURL     string
+		wantIcon   string
+		wantAsset  string
+		wantBaseIn string
+	}{
+		{"no base path", "http://localhost:8090", `href="/static/icon.svg"`, `href="/legacy/legacy.css"`, `"BASE_PATH":"/"`},
+		{"subpath base", "http://localhost:8090/beszel", `href="/beszel/static/icon.svg"`, `href="/beszel/legacy/legacy.css"`, `"BASE_PATH":"/beszel/"`},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			out := modifyLegacyIndexHTML(&Hub{appURL: tt.appURL}, []byte(template))
+			assert.Contains(t, out, tt.wantIcon)
+			assert.Contains(t, out, tt.wantAsset)
+			assert.Contains(t, out, tt.wantBaseIn)
+			assert.NotContains(t, out, "{base}")
+			assert.NotContains(t, out, "{assetBase}")
+			assert.NotContains(t, out, "{info}")
+		})
+	}
+}
+
 func TestGetPublicAppInfoAutoLogin(t *testing.T) {
 	tests := []struct {
 		name          string

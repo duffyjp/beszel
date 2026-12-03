@@ -56,6 +56,9 @@ func (h *Hub) startServer(se *core.ServeEvent) error {
 		hub:       h,
 	}
 
+	// legacy UI is served straight from the embedded files (no vite involved)
+	registerLegacyRoutes(h, se)
+
 	se.Router.GET("/{path...}", func(e *core.RequestEvent) error {
 		proxy.ServeHTTP(e.Response, e.Request)
 		return nil

@@ -16,6 +16,8 @@ import (
 
 // startServer sets up the production server for Beszel
 func (h *Hub) startServer(se *core.ServeEvent) error {
+	// legacy UI for browsers that cannot run the modern app (iOS 12, etc.)
+	registerLegacyRoutes(h, se)
 	indexFile, _ := fs.ReadFile(site.DistDirFS, "index.html")
 	html := modifyIndexHTML(h, indexFile)
 	basePath := getPublicAppInfo(h).BASE_PATH

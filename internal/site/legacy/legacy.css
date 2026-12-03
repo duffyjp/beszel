@@ -1,0 +1,559 @@
+/*
+	Beszel legacy UI styles.
+
+	Target: Safari on iOS 12.5.8 (and other browsers from ~2012 onwards).
+	Deliberately avoids CSS custom properties, flexbox `gap`, `grid`, `svh` /
+	`dvh` units, `position: sticky`, and anything else that silently breaks on
+	old WebKit. Layout is done with classic block / inline-block / flexbox and
+	plain margins.
+*/
+
+* {
+	-webkit-box-sizing: border-box;
+	box-sizing: border-box;
+}
+
+html,
+body {
+	margin: 0;
+	padding: 0;
+	background: #f4f5f7;
+	color: #1d2025;
+	font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+	font-size: 15px;
+	line-height: 1.4;
+	-webkit-text-size-adjust: 100%;
+}
+
+a {
+	color: #2563c9;
+	text-decoration: none;
+}
+
+a:active {
+	opacity: 0.6;
+}
+
+h1,
+h2,
+h3,
+p {
+	margin: 0;
+}
+
+/* ---------- layout ---------- */
+
+.wrap {
+	max-width: 1100px;
+	margin: 0 auto;
+	padding: 0 12px 40px 12px;
+}
+
+.topbar {
+	background: #ffffff;
+	border-bottom: 1px solid #d8dbe0;
+	margin-bottom: 16px;
+}
+
+.topbar-inner {
+	max-width: 1100px;
+	margin: 0 auto;
+	padding: 10px 12px;
+	display: flex;
+	align-items: center;
+}
+
+.topbar .brand {
+	font-weight: bold;
+	font-size: 17px;
+	color: #1d2025;
+}
+
+.topbar .brand .legacy-tag {
+	font-weight: normal;
+	font-size: 12px;
+	color: #767c85;
+	margin-left: 6px;
+}
+
+.topbar .spacer {
+	-webkit-box-flex: 1;
+	flex: 1 1 auto;
+}
+
+.topbar a,
+.topbar button {
+	margin-left: 14px;
+}
+
+.loading {
+	padding: 40px 12px;
+	text-align: center;
+	color: #767c85;
+}
+
+.error-box {
+	background: #fdecec;
+	border: 1px solid #f0b6b6;
+	color: #8f1f1f;
+	padding: 10px 12px;
+	margin: 12px 0;
+}
+
+.muted {
+	color: #767c85;
+}
+
+.small {
+	font-size: 12px;
+}
+
+.nowrap {
+	white-space: nowrap;
+}
+
+/* ---------- buttons / inputs ---------- */
+
+.btn {
+	display: inline-block;
+	background: #ffffff;
+	border: 1px solid #c6cad1;
+	color: #1d2025;
+	font-size: 14px;
+	font-family: inherit;
+	padding: 7px 12px;
+	cursor: pointer;
+}
+
+.btn:active {
+	background: #eceef1;
+}
+
+.btn-primary {
+	background: #2563c9;
+	border-color: #2563c9;
+	color: #ffffff;
+}
+
+.btn-primary:active {
+	background: #1c4f9f;
+}
+
+.btn[disabled] {
+	opacity: 0.5;
+	cursor: default;
+}
+
+input[type="text"],
+input[type="email"],
+input[type="password"] {
+	display: block;
+	width: 100%;
+	font-size: 16px;
+	font-family: inherit;
+	padding: 9px 10px;
+	border: 1px solid #c6cad1;
+	background: #ffffff;
+	color: #1d2025;
+}
+
+input[type="search"] {
+	font-size: 15px;
+	font-family: inherit;
+	padding: 6px 9px;
+	border: 1px solid #c6cad1;
+	background: #ffffff;
+	color: #1d2025;
+	width: 200px;
+}
+
+label {
+	display: block;
+	font-size: 13px;
+	color: #4a5058;
+	margin: 12px 0 4px 0;
+}
+
+/* ---------- login ---------- */
+
+.login-box {
+	max-width: 360px;
+	margin: 60px auto 0 auto;
+	background: #ffffff;
+	border: 1px solid #d8dbe0;
+	padding: 22px;
+}
+
+.login-box h1 {
+	font-size: 20px;
+	margin-bottom: 4px;
+}
+
+.login-box .sub {
+	color: #767c85;
+	font-size: 13px;
+	margin-bottom: 10px;
+}
+
+.login-box .btn {
+	width: 100%;
+	margin-top: 16px;
+}
+
+.login-links {
+	margin-top: 14px;
+	font-size: 13px;
+	text-align: center;
+}
+
+/* ---------- cards ---------- */
+
+.card {
+	background: #ffffff;
+	border: 1px solid #d8dbe0;
+	margin-bottom: 14px;
+}
+
+.card-head {
+	padding: 10px 12px;
+	border-bottom: 1px solid #e6e8eb;
+	display: flex;
+	align-items: baseline;
+}
+
+.card-head .title {
+	font-weight: bold;
+	font-size: 15px;
+}
+
+.card-head .value {
+	margin-left: 10px;
+	color: #4a5058;
+	font-size: 13px;
+}
+
+.card-head .spacer {
+	-webkit-box-flex: 1;
+	flex: 1 1 auto;
+}
+
+.card-body {
+	padding: 10px 12px;
+}
+
+/* ---------- systems table ---------- */
+
+.table-tools {
+	display: flex;
+	align-items: center;
+	margin-bottom: 12px;
+}
+
+.table-tools .spacer {
+	-webkit-box-flex: 1;
+	flex: 1 1 auto;
+}
+
+.table-tools .updated {
+	font-size: 12px;
+	color: #767c85;
+	margin-left: 12px;
+}
+
+table.systems {
+	width: 100%;
+	border-collapse: collapse;
+	background: #ffffff;
+	font-size: 14px;
+}
+
+table.systems th,
+table.systems td {
+	padding: 9px 8px;
+	border-bottom: 1px solid #e6e8eb;
+	text-align: left;
+	vertical-align: middle;
+}
+
+table.systems th {
+	font-size: 12px;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+	color: #4a5058;
+	background: #f7f8f9;
+	cursor: pointer;
+	white-space: nowrap;
+}
+
+table.systems th.sorted {
+	color: #1d2025;
+}
+
+table.systems td.num,
+table.systems th.num {
+	text-align: right;
+}
+
+table.systems tbody tr:active {
+	background: #eef1f5;
+}
+
+.dot {
+	display: inline-block;
+	width: 9px;
+	height: 9px;
+	margin-right: 7px;
+	-webkit-border-radius: 9px;
+	border-radius: 9px;
+	background: #9aa0a8;
+	vertical-align: middle;
+}
+
+.dot-up {
+	background: #2fa84f;
+}
+
+.dot-down {
+	background: #d43b3b;
+}
+
+.dot-paused {
+	background: #b6bac1;
+}
+
+.dot-pending {
+	background: #d9a520;
+}
+
+.meter {
+	display: inline-block;
+	width: 56px;
+	height: 10px;
+	background: #e6e8eb;
+	vertical-align: middle;
+	overflow: hidden;
+}
+
+.meter span {
+	display: block;
+	height: 10px;
+	background: #2fa84f;
+}
+
+.meter span.warn {
+	background: #d9a520;
+}
+
+.meter span.crit {
+	background: #d43b3b;
+}
+
+.meter span.off {
+	background: #b6bac1;
+}
+
+.pct {
+	display: inline-block;
+	min-width: 42px;
+	font-variant-numeric: tabular-nums;
+}
+
+.spark {
+	display: block;
+	width: 100%;
+}
+
+.sparkline {
+	display: block;
+	margin-top: 3px;
+	max-width: 120px;
+}
+
+/* ---------- system detail ---------- */
+
+.sys-head {
+	display: flex;
+	align-items: baseline;
+	margin-bottom: 12px;
+}
+
+.sys-head h1 {
+	font-size: 22px;
+}
+
+.sys-head .spacer {
+	-webkit-box-flex: 1;
+	flex: 1 1 auto;
+}
+
+.time-select {
+	margin-bottom: 14px;
+}
+
+.time-select .btn {
+	margin-right: 6px;
+	padding: 6px 10px;
+	font-size: 13px;
+}
+
+.time-select .btn.on {
+	background: #2563c9;
+	border-color: #2563c9;
+	color: #ffffff;
+}
+
+.info-grid {
+	display: block;
+	font-size: 13px;
+}
+
+.info-grid .row {
+	display: inline-block;
+	margin: 0 18px 6px 0;
+}
+
+.info-grid .k {
+	color: #767c85;
+	margin-right: 5px;
+}
+
+.charts {
+	display: block;
+}
+
+.chart-half {
+	display: block;
+	width: 100%;
+}
+
+.legend {
+	font-size: 12px;
+	color: #4a5058;
+	padding: 6px 12px 10px 12px;
+}
+
+.legend .key {
+	display: inline-block;
+	margin-right: 14px;
+}
+
+.legend .swatch {
+	display: inline-block;
+	width: 10px;
+	height: 10px;
+	margin-right: 5px;
+	vertical-align: middle;
+}
+
+table.simple {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 13px;
+}
+
+table.simple th,
+table.simple td {
+	padding: 7px 8px;
+	border-bottom: 1px solid #e6e8eb;
+	text-align: left;
+}
+
+table.simple th {
+	font-size: 12px;
+	text-transform: uppercase;
+	color: #4a5058;
+	background: #f7f8f9;
+}
+
+table.simple td.num {
+	text-align: right;
+}
+
+.footer {
+	margin-top: 24px;
+	font-size: 12px;
+	color: #767c85;
+	text-align: center;
+}
+
+/* ---------- dark theme ---------- */
+
+html.dark,
+html.dark body {
+	background: #17191d;
+	color: #e4e6e9;
+}
+
+html.dark .topbar {
+	background: #1f2126;
+	border-bottom-color: #33363c;
+}
+
+html.dark .topbar .brand {
+	color: #e4e6e9;
+}
+
+html.dark .card,
+html.dark .login-box,
+html.dark table.systems,
+html.dark input[type="search"],
+html.dark .btn {
+	background: #1f2126;
+	border-color: #33363c;
+	color: #e4e6e9;
+}
+
+html.dark .card-head {
+	border-bottom-color: #2c2f35;
+}
+
+html.dark table.systems th,
+html.dark table.simple th {
+	background: #23262b;
+	color: #b9bec6;
+}
+
+html.dark table.systems td,
+html.dark table.simple td {
+	border-bottom-color: #2c2f35;
+}
+
+html.dark .btn:active {
+	background: #2c2f35;
+}
+
+html.dark .meter {
+	background: #33363c;
+}
+
+html.dark a {
+	color: #6fa8f5;
+}
+
+html.dark .error-box {
+	background: #3a1f1f;
+	border-color: #6e3030;
+	color: #f0b6b6;
+}
+
+html.dark input[type="text"],
+html.dark input[type="email"],
+html.dark input[type="password"] {
+	background: #17191d;
+	border-color: #33363c;
+	color: #e4e6e9;
+}
+
+/* ---------- wide screens: two charts side by side ---------- */
+
+@media (min-width: 820px) {
+	.charts {
+		display: flex;
+		-webkit-box-pack: justify;
+		justify-content: space-between;
+	}
+
+	.chart-half {
+		width: 49%;
+	}
+}
