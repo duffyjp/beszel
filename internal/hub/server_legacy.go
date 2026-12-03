@@ -61,7 +61,13 @@ func registerLegacyRoutes(hub *Hub, se *core.ServeEvent) {
 			return e.NotFoundError("The requested resource wasn't found.", nil)
 		}
 		e.Response.Header().Set("Content-Type", contentType)
-		e.Response.Header().Set("Cache-Control", "public, max-age=86400")
+		// Unlike the modern app's hashed asset filenames, these names are fixed,
+		// so caching them would leave old browsers running stale code after an
+		// upgrade -- and this is exactly the audience that cannot hard-refresh
+		// easily. Revalidate on every load instead. embed.FS reports a zero
+		// mod time, so there is no Last-Modified and no 304 to be had; the
+		// assets are a few tens of KB, which is the cheaper mistake.
+		e.Response.Header().Set("Cache-Control", "no-cache")
 		return e.FileFS(site.LegacyDirFS, name)
 	})
 }
