@@ -44,8 +44,14 @@ pages have a **Modern UI** link back.
 `internal/site/legacy/` and fails if anything newer than ES5 appears:
 
 ```sh
+make test-legacy-js
+# or directly
 python supplemental/scripts/check_legacy_js.py
 ```
+
+The HTTP side is covered by `TestLegacyRoutes` in `internal/hub/`
+(`make test`), which serves the embedded files through the real router and
+asserts the content types and the 404s.
 
 Rules of thumb when editing the legacy UI:
 

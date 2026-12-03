@@ -41,7 +41,7 @@ endif
 # Set executable extension based on target OS
 EXE_EXT := $(if $(filter windows,$(OS)),.exe,)
 
-.PHONY: tidy build-agent build-hub build-hub-dev build clean lint dev-server dev-agent dev-hub dev generate-locales fetch-smartctl-conditional
+.PHONY: tidy build-agent build-hub build-hub-dev build clean lint test-legacy-js test dev-server dev-agent dev-hub dev generate-locales fetch-smartctl-conditional
 .DEFAULT_GOAL := build
 
 clean:
@@ -50,6 +50,10 @@ clean:
 
 lint:
 	golangci-lint run
+
+# the /legacy dashboard has to stay ES5; fail if someone adds newer syntax
+test-legacy-js:
+	python3 supplemental/scripts/check_legacy_js.py
 
 test:
 	go test -tags='testing no_ui' ./...
