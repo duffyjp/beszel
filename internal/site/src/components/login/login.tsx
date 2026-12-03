@@ -1,4 +1,5 @@
 import { t } from "@lingui/core/macro"
+import { Trans } from "@lingui/react/macro"
 import { useStore } from "@nanostores/react"
 import { useEffect, useMemo, useState } from "react"
 import { UserAuthForm } from "@/components/login/auth-form"
@@ -6,7 +7,7 @@ import { pb } from "@/lib/api"
 import { $authenticated } from "@/lib/stores"
 import { Logo } from "../logo"
 import { ModeToggle } from "../mode-toggle"
-import { $router } from "../router"
+import { $router, prependBasePath } from "../router"
 import { useTheme } from "../theme-provider"
 import ForgotPassword from "./forgot-pass-form"
 import { loadLogin } from "./load-login"
@@ -89,6 +90,11 @@ export default function () {
 				) : (
 					<UserAuthForm isFirstRun={isFirstRun} authMethods={login.authMethods} />
 				)}
+				<p className="text-center text-xs opacity-70">
+					<a href={prependBasePath("legacy")}>Legacy UI</a>
+					{" — "}
+					<Trans>a reduced dashboard for older browsers</Trans>
+				</p>
 			</div>
 		</div>
 	)

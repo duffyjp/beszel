@@ -22,7 +22,35 @@
 			})();
 		</script>
 		<script>
-			globalThis.BESZEL = "{info}"
+			// globalThis is missing in Safari 12.0 (iOS 12.0-12.1), so assign through
+			// window as well and never let a missing global break the redirect below.
+			(function () {
+				var info = "{info}"
+				try {
+					globalThis.BESZEL = info
+				} catch (e) {}
+				window.BESZEL = info
+			})()
+		</script>
+		<script>
+			// The modern app needs ES modules, fetch, and CSS custom properties.
+			// iOS 12.5.8 (the last version for iPad Air 1) has none of them, so send
+			// those browsers to the reduced dashboard at /legacy instead of a blank page.
+			(function () {
+				try {
+					var ua = navigator.userAgent;
+					var ios = ua.match(/(?:iPhone|iPad|iPod);.*?OS (\d+)[._]/);
+					if (ios && parseInt(ios[1], 10) <= 12) {
+						var info = window.BESZEL || {};
+						var base = info.BASE_PATH || '/';
+						var legacy = base.replace(/\/$/, '') + '/legacy';
+						var target = legacy + (window.location.hash || '');
+						if (window.location.pathname.replace(/\/$/, '') !== legacy) {
+							window.location.replace(target);
+						}
+					}
+				} catch (e) {}
+			})();
 		</script>
 	</head>
 	<body>

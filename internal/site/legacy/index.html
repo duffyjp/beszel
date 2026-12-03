@@ -9,7 +9,8 @@
 		<link rel="apple-touch-icon" href="{base}static/icon.png" />
 		<link rel="stylesheet" href="{assetBase}legacy.css" />
 		<script>
-			globalThis.BESZEL_INFO = "{info}";
+			// window, not globalThis: Safari 12.0 (iOS 12.0-12.1) has no globalThis
+			window.BESZEL_INFO = "{info}";
 			// applied before the stylesheet loads so there is no theme flash
 			(function () {
 				try {
