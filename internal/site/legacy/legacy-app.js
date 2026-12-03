@@ -15,6 +15,9 @@
 	var DETAIL_POLL_MS = 60000;
 	var STATS_CACHE_MS = 5 * 60000;
 	var MAX_STATS_POINTS = 400;
+	// the 1m view is a rolling window of live samples, matching the modern UI
+	var RT_MAX_POINTS = 60;
+	var RT_PAINT_MS = 1000;
 
 	var PALETTE = ["#2563c9", "#e08214", "#2fa84f", "#8e44ad", "#d43b3b", "#16a3a3", "#7f8c8d"];
 
@@ -23,18 +26,28 @@
 		sortKey: "name",
 		sortDir: 1,
 		filter: "",
-		chartTime: BZ.store.get("besz-legacy-chart-time", "24h"),
+		chartTime: BZ.store.get("besz-legacy-chart-time", "1h"),
 		lastUpdated: 0,
 		histories: {}, // system id -> { cpu: [], mem: [], disk: [] }
 	};
 
 	var timers = [];
+	var rtClose = null; // open rt_metrics stream, if any
+	var chartsWrap = null; // live handle so the realtime feed can repaint without a full re-render
+	var rtStatusEl = null;
+	var rtBuffers = {}; // system id -> rolling window of live samples
 
 	function clearTimers() {
 		for (var i = 0; i < timers.length; i++) {
 			clearInterval(timers[i]);
 		}
 		timers = [];
+		if (rtClose) {
+			rtClose();
+			rtClose = null;
+		}
+		chartsWrap = null;
+		rtStatusEl = null;
 	}
 
 	function every(fn, ms) {
@@ -580,7 +593,7 @@
 					yMax: opts.yMax,
 					yFormat: opts.yFormat,
 					xFormat: function (ms) {
-						return BZ.fmtAxisTime(ms, (BZ.chartTimeData[state.chartTime] || {}).axisDate);
+						return BZ.fmtAxisTime(ms, BZ.chartTimeData[state.chartTime]);
 					},
 					height: opts.height,
 				}),
@@ -765,6 +778,42 @@
 		]);
 	}
 
+	/**
+	 * The live 1m view needs a reachable system and an agent new enough to
+	 * stream. The agent check mirrors the modern UI, which compares the minor
+	 * component only (internal/site/src/components/routes/system/use-system-data.ts).
+	 */
+	function rtAvailable(sys) {
+		var def = BZ.chartTimeData["1m"];
+		if (!def || !def.rt || typeof global.EventSource !== "function") {
+			return false;
+		}
+		if (sys.status !== "up") {
+			return false;
+		}
+		return BZ.parseSemVer((sys.info && sys.info.v) || "0.0.0")[1] >= def.minAgentMinor;
+	}
+
+	/** Repaint only the chart cards, so the live feed doesn't rebuild the page. */
+	function setCharts(records) {
+		if (!chartsWrap) {
+			return;
+		}
+		BZ.clear(chartsWrap);
+		var charts = buildCharts(records);
+		for (var i = 0; i < charts.length; i++) {
+			chartsWrap.appendChild(charts[i]);
+		}
+	}
+
+	function setRtStatus(text) {
+		if (!rtStatusEl) {
+			return;
+		}
+		BZ.clear(rtStatusEl);
+		rtStatusEl.appendChild(document.createTextNode(text));
+	}
+
 	function renderDetail(sys, records, details, containers) {
 		var app = BZ.app();
 		BZ.clear(app);
@@ -779,28 +828,38 @@
 
 		var timeButtons = [];
 		for (var key in BZ.chartTimeData) {
-			if (BZ.chartTimeData.hasOwnProperty(key)) {
-				(function (t) {
-					timeButtons.push(
-						BZ.el(
-							"button",
-							{
-								"class": "btn" + (state.chartTime === t ? " on" : ""),
-								onclick: function () {
-									state.chartTime = t;
-									BZ.store.set("besz-legacy-chart-time", t);
-									renderDetail(sys, records, details, containers);
-								},
-							},
-							t
-						)
-					);
-				})(key);
+			if (!BZ.chartTimeData.hasOwnProperty(key)) {
+				continue;
 			}
+			// the live view only makes sense for a reachable system on a new agent
+			if (BZ.chartTimeData[key].rt && !rtAvailable(sys)) {
+				continue;
+			}
+			(function (t) {
+				timeButtons.push(
+					BZ.el(
+						"button",
+						{
+							"class": "btn" + (state.chartTime === t ? " on" : ""),
+							onclick: function () {
+								state.chartTime = t;
+								BZ.store.set("besz-legacy-chart-time", t);
+								// go back through loadDetail so the stream starts or stops
+								loadDetail(sys.id);
+							},
+						},
+						t
+					)
+				);
+			})(key);
 		}
 
-		var charts = buildCharts(records);
-		var chartsWrap = BZ.el("div", { "class": "charts" }, charts);
+		if (BZ.chartTimeData[state.chartTime] && BZ.chartTimeData[state.chartTime].rt) {
+			rtStatusEl = BZ.el("span", { "class": "rt-status" }, "connecting\u2026");
+			timeButtons.push(rtStatusEl);
+		}
+
+		chartsWrap = BZ.el("div", { "class": "charts" }, buildCharts(records));
 
 		app.appendChild(topbar(""));
 		app.appendChild(
@@ -841,13 +900,30 @@
 			return;
 		}
 
+		var cfg = BZ.chartTimeData[state.chartTime] || BZ.chartTimeData["1h"];
+		if (cfg.rt && !rtAvailable(sys)) {
+			// system went down, or its agent is too old to stream
+			state.chartTime = "1h";
+			cfg = BZ.chartTimeData["1h"];
+		}
+
+		var rtRecords = cfg.rt ? rtBuffers[id] || (rtBuffers[id] = []) : null;
+
 		var doLoad = function () {
 			var sysNow = state.systems[id];
 			var key = cacheKey(id, state.chartTime);
 			var cached = statsCache[key];
-			var doFetch = !cached || !cached.length || Date.now() - cached.lastFetch > STATS_CACHE_MS;
+			// stats fetches are incremental (only points newer than the cache), so
+			// the cache only needs to last one poll tick
+			var cacheMs = Math.min(STATS_CACHE_MS, cfg.pollMs || DETAIL_POLL_MS);
+			var doFetch = !cached || !cached.length || Date.now() - cached.lastFetch > cacheMs;
 
 			var statsTask = function (next) {
+				// the live view is fed by the stream, not by system_stats
+				if (cfg.rt) {
+					next(null, rtRecords);
+					return;
+				}
 				if (!doFetch) {
 					next(null, cached.records);
 					return;
@@ -896,7 +972,44 @@
 		};
 
 		doLoad();
-		every(doLoad, DETAIL_POLL_MS);
+
+		if (cfg.rt) {
+			var lastPaint = 0;
+			rtClose = api.realtime(
+				id,
+				function (payload) {
+					var now = Date.now();
+					rtRecords.push({ created: now, stats: payload.stats });
+					// rolling window, oldest first
+					while (
+						rtRecords.length > RT_MAX_POINTS ||
+						(rtRecords.length && now - rtRecords[0].created > cfg.offsetMs)
+					) {
+						rtRecords.shift();
+					}
+					if (now - lastPaint < RT_PAINT_MS) {
+						return;
+					}
+					lastPaint = now;
+					setCharts(rtRecords);
+				},
+				function (status, err) {
+					if (status === "open") {
+						setRtStatus("live");
+					} else if (status === "retrying") {
+						setRtStatus("reconnecting\u2026");
+					} else {
+						setRtStatus("stream failed" + (err && err.status ? " (" + err.status + ")" : ""));
+					}
+				}
+			);
+			if (!rtClose) {
+				setRtStatus("this browser cannot stream live data");
+			}
+			return;
+		}
+
+		every(doLoad, cfg.pollMs || DETAIL_POLL_MS);
 	}
 
 	/**

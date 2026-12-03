@@ -361,6 +361,7 @@ table.systems tbody tr:active {
 .spark {
 	display: block;
 	width: 100%;
+	height: auto;
 }
 
 .sparkline {
@@ -400,6 +401,14 @@ table.systems tbody tr:active {
 	background: #2563c9;
 	border-color: #2563c9;
 	color: #ffffff;
+}
+
+/* live-feed indicator next to the period buttons */
+.rt-status {
+	display: inline-block;
+	margin-left: 4px;
+	font-size: 12px;
+	color: #4a5058;
 }
 
 .info-grid {

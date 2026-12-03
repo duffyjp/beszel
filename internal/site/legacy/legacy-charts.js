@@ -94,6 +94,11 @@
 
 		var svg = svgEl("svg", {
 			viewBox: "0 0 " + width + " " + height,
+			// explicit attributes as well as the viewBox: older Safari sizes a
+			// viewBox-only svg from the replaced-element default instead of the
+			// aspect ratio, which squashes the chart
+			width: width,
+			height: height,
 			"class": "spark",
 		});
 

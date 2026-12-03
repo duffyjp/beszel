@@ -237,8 +237,8 @@
 	 * `after` (ms) fetches only points newer than the cached window.
 	 */
 	api.stats = function (collection, systemId, chartTime, after, cb) {
-		var cfg = BZ.chartTimeData[chartTime] || BZ.chartTimeData["24h"];
-		var from = after ? new Date(BZ.parsePbDate(after) + 1000) : new Date(Date.now() - cfg.offsetHours * 3600000);
+		var cfg = BZ.chartTimeData[chartTime] || BZ.chartTimeData["1h"];
+		var from = after ? new Date(BZ.parsePbDate(after) + 1000) : new Date(Date.now() - cfg.offsetMs);
 		var filter =
 			'system="' +
 			systemId +
@@ -282,5 +282,78 @@
 			},
 			cb
 		);
+	};
+
+	/* ---------- realtime (server-sent events) ---------- */
+
+	/**
+	 * Stream live metrics for one system from the hub's rt_metrics topic.
+	 *
+	 * PocketBase realtime is two calls: GET /api/realtime is the SSE stream and
+	 * announces a clientId in a PB_CONNECT event, then POST /api/realtime binds
+	 * that clientId to a set of subscriptions and to the bearer token we send
+	 * with it. EventSource reconnects by itself and re-announces PB_CONNECT, so
+	 * re-subscribing on every PB_CONNECT keeps us alive across drops.
+	 *
+	 * Returns a close() function, or null if this browser has no EventSource.
+	 */
+	api.realtime = function (systemId, onData, onStatus) {
+		if (typeof global.EventSource !== "function") {
+			return null;
+		}
+		var topic = 'rt_metrics?options={"query":{"system":"' + systemId + '"}}';
+		var es = new EventSource(api.base + "api/realtime");
+		var closed = false;
+
+		es.addEventListener(
+			"PB_CONNECT",
+			function (e) {
+				var clientId = null;
+				try {
+					clientId = JSON.parse(e.data).clientId;
+				} catch (err) {
+					return;
+				}
+				if (!clientId || closed) {
+					return;
+				}
+				request("POST", "api/realtime", { clientId: clientId, subscriptions: [topic] }, function (err) {
+					if (closed) {
+						return;
+					}
+					if (onStatus) {
+						onStatus(err ? "error" : "open", err);
+					}
+				});
+			},
+			false
+		);
+
+		es.addEventListener(
+			topic,
+			function (e) {
+				var payload = null;
+				try {
+					payload = JSON.parse(e.data);
+				} catch (err) {
+					return;
+				}
+				if (payload && payload.stats) {
+					onData(payload);
+				}
+			},
+			false
+		);
+
+		es.onerror = function () {
+			if (!closed && onStatus) {
+				onStatus("retrying");
+			}
+		};
+
+		return function () {
+			closed = true;
+			es.close();
+		};
 	};
 })(window);

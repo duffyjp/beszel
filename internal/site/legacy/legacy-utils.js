@@ -186,9 +186,17 @@
 		return d.getMonth() + 1 + "/" + d.getDate() + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
 	};
 
+	BZ.fmtTimeSeconds = function (ms) {
+		var d = new Date(ms);
+		return pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds());
+	};
+
 	/** Chart x-axis label: time of day for short ranges, date for long ones. */
-	BZ.fmtAxisTime = function (ms, showDate) {
-		return showDate ? BZ.fmtDateTime(ms) : BZ.fmtTime(ms);
+	BZ.fmtAxisTime = function (ms, cfg) {
+		if (cfg && cfg.axisSeconds) {
+			return BZ.fmtTimeSeconds(ms);
+		}
+		return cfg && cfg.axisDate ? BZ.fmtDateTime(ms) : BZ.fmtTime(ms);
 	};
 
 	BZ.fmtUptime = function (seconds) {
@@ -257,15 +265,19 @@
 
 	/**
 	 * Chart period -> stored rollup type and lookback. Must stay in sync with
-	 * chartTimeData in the modern UI (internal/site/src/lib/utils.ts). The "1m"
-	 * period is intentionally omitted: it assumes a realtime feed.
+	 * chartTimeData in the modern UI (internal/site/src/lib/utils.ts).
+	 *
+	 * "1m" is different: the hub has no per-second rollups, so the modern UI
+	 * builds that view from the rt_metrics realtime stream. We do the same over
+	 * Server-Sent Events (rt: true) instead of reading system_stats.
 	 */
 	BZ.chartTimeData = {
-		"1h": { type: "1m", offsetHours: 1, axisDate: false },
-		"12h": { type: "10m", offsetHours: 12, axisDate: false },
-		"24h": { type: "20m", offsetHours: 24, axisDate: false },
-		"1w": { type: "120m", offsetHours: 24 * 7, axisDate: true },
-		"30d": { type: "480m", offsetHours: 24 * 30, axisDate: true },
+		"1m": { type: "1m", offsetMs: 60000, axisSeconds: true, rt: true, pollMs: 5000, minAgentMinor: 13 },
+		"1h": { type: "1m", offsetMs: 3600000, pollMs: 30000 },
+		"12h": { type: "10m", offsetMs: 12 * 3600000, pollMs: 60000 },
+		"24h": { type: "20m", offsetMs: 24 * 3600000, pollMs: 60000 },
+		"1w": { type: "120m", offsetMs: 7 * 24 * 3600000, axisDate: true, pollMs: 300000 },
+		"30d": { type: "480m", offsetMs: 30 * 24 * 3600000, axisDate: true, pollMs: 300000 },
 	};
 
 	BZ.settings = {
